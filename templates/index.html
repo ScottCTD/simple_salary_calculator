@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canadian Pay Converter + After-Tax Estimator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🇨🇦 Canadian Pay Calculator</h1>
+            <p class="subtitle">Convert pay periods & estimate your 2026 take-home pay across all provinces</p>
+        </header>
+
+        <main>
+            <section class="assumptions-drawer">
+                <button class="drawer-toggle" id="assumptions-toggle">
+                    <span>⚙️ Assumptions & Settings</span>
+                    <span class="toggle-icon">▼</span>
+                </button>
+                <div class="drawer-content" id="assumptions-content">
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <label for="hours-per-day">Hours per day</label>
+                            <input type="number" id="hours-per-day" value="8" min="1" max="24" step="0.5">
+                        </div>
+                        <div class="setting-group">
+                            <label for="days-per-week">Days per week</label>
+                            <input type="number" id="days-per-week" value="5" min="1" max="7" step="0.5">
+                        </div>
+                        <div class="setting-group">
+                            <label for="weeks-per-year">Weeks per year</label>
+                            <input type="number" id="weeks-per-year" value="52" min="1" max="52" step="1">
+                        </div>
+                        <div class="setting-group">
+                            <label for="province">Province/Territory</label>
+                            <select id="province">
+                                {% for code, name in provinces.items() %}
+                                <option value="{{ code }}" {% if code == 'ON' %}selected{% endif %}>{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="setting-group full-width">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="self-employed">
+                                <span>Self-employed (affects CPP calculation)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pay-inputs">
+                <h2>💰 Pay Calculator</h2>
+                <p class="hint">Enter any amount below — all other periods update automatically with after-tax estimates</p>
+                
+                <div class="input-grid">
+                    <div class="input-row" data-period="hourly">
+                        <label for="hourly">Hourly</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="hourly" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="hourly-net">$0.00</span>
+                            <span class="effective-rate" id="hourly-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row" data-period="daily">
+                        <label for="daily">Daily</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="daily" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="daily-net">$0.00</span>
+                            <span class="effective-rate" id="daily-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row" data-period="weekly">
+                        <label for="weekly">Weekly</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="weekly" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="weekly-net">$0.00</span>
+                            <span class="effective-rate" id="weekly-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row" data-period="biweekly">
+                        <label for="biweekly">Bi-weekly</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="biweekly" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="biweekly-net">$0.00</span>
+                            <span class="effective-rate" id="biweekly-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row" data-period="monthly">
+                        <label for="monthly">Monthly</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="monthly" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="monthly-net">$0.00</span>
+                            <span class="effective-rate" id="monthly-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row" data-period="per_8_months">
+                        <label for="per_8_months">Per 8 months</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="per_8_months" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="per_8_months-net">$0.00</span>
+                            <span class="effective-rate" id="per_8_months-rate"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-row highlight" data-period="annual">
+                        <label for="annual">Annual</label>
+                        <div class="input-group">
+                            <span class="currency">$</span>
+                            <input type="number" id="annual" step="0.01" min="0" placeholder="0.00">
+                        </div>
+                        <div class="net-display">
+                            <span class="net-label">Net:</span>
+                            <span class="net-amount" id="annual-net">$0.00</span>
+                            <span class="effective-rate" id="annual-rate"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="breakdown-drawer">
+                <button class="drawer-toggle" id="breakdown-toggle">
+                    <span>📊 Tax Breakdown</span>
+                    <span class="toggle-icon">▼</span>
+                </button>
+                <div class="drawer-content" id="breakdown-content">
+                    <div class="breakdown-grid">
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Annual Gross</span>
+                            <span class="breakdown-amount" id="breakdown-gross">$0.00</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Federal Tax</span>
+                            <span class="breakdown-amount" id="breakdown-federal">$0.00</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">Provincial/Territorial Tax</span>
+                            <span class="breakdown-amount" id="breakdown-provincial">$0.00</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">CPP/QPP</span>
+                            <span class="breakdown-amount" id="breakdown-cpp">$0.00</span>
+                        </div>
+                        <div class="breakdown-row">
+                            <span class="breakdown-label">EI</span>
+                            <span class="breakdown-amount" id="breakdown-ei">$0.00</span>
+                        </div>
+                        <div class="breakdown-row" id="qpip-row" style="display: none;">
+                            <span class="breakdown-label">QPIP (Quebec only)</span>
+                            <span class="breakdown-amount" id="breakdown-qpip">$0.00</span>
+                        </div>
+                        <div class="breakdown-row total">
+                            <span class="breakdown-label">Total Deductions</span>
+                            <span class="breakdown-amount" id="breakdown-total">$0.00</span>
+                        </div>
+                        <div class="breakdown-row net">
+                            <span class="breakdown-label">Annual Net</span>
+                            <span class="breakdown-amount" id="breakdown-net">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="disclaimers">
+                <p class="disclaimer">
+                    <strong>Important:</strong> These are estimates for employment income only. Actual paycheque withholding may vary by employer. 
+                    Does not include RRSP contributions, benefits, union dues, or other deductions.
+                </p>
+                <p class="disclaimer">
+                    Tax Year 2026 • Based on official CRA T4127 formulas and Revenu Québec rates
+                </p>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
